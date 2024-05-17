@@ -144,16 +144,11 @@ final class PlayerInfo {
             throw new InvalidArgumentException('Invalid player state');
         }
 
-        $state = PlayerState::cases()[$body['state']] ?? null;
-        if ($state === null) {
-            throw new InvalidArgumentException('State ' . $body['state'] . ' is not a valid player state');
-        }
-
         return new self(
             $body['xuid'],
             $body['name'],
             $body['first_join_date'],
-            $state,
+            PlayerState::valueOf($body['state']),
             $body['last_join_date'],
             $body['last_logout_date'],
             $body['known_aliases'] ?? [],
