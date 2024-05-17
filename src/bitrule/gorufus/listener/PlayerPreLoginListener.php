@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace bitrule\gorufus\listener;
+
+use bitrule\gorufus\Gorufus;
+use bitrule\gorufus\object\PlayerInfo;
+use bitrule\gorufus\object\query\PlayerState;
+use bitrule\gorufus\service\PlayerService;
+use bitrule\services\response\EmptyResponse;
+use bitrule\services\response\PongResponse;
+use bitrule\services\Service;
+use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerPreLoginEvent;
+use pocketmine\player\XboxLivePlayerInfo;
+use pocketmine\utils\TextFormat;
+
+final class PlayerPreLoginListener implements Listener {
+
+    /**
+     * @param PlayerPreLoginEvent $ev
+     *
+     * @priority MONITOR
+     */
+    public function onPlayerPreLoginListener(PlayerPreLoginEvent $ev): void {
+        $xboxAlivePlayerInfo = $ev->getPlayerInfo();
+        if (!$xboxAlivePlayerInfo instanceof XboxLivePlayerInfo) {
+            $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'You must be signed in to Xbox Live to join this server.');
+
+            return;
+        }
+
+        if (!PlayerService::getInstance()->isRunning()) {
+            $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'Our API Service is not running. Please try again later.');
+
+            return;
+        }
+
+        $extraData = $xboxAlivePlayerInfo->getExtraData();
+        if (!isset($extraData['WaterDog_IP'])) {
+            $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'Failed to get your IP address. Please try again later.');
+
+            return;
+        }
+
+        if (!is_string($extraData['WaterDog_IP'])) {
+            $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'Failed to get your IP address. Please try again later.');
+
+            return;
+        }
+
+        PlayerService::getInstance()->fetch(
+            Service::createQueryByXuid($xboxAlivePlayerInfo->getXuid(), PlayerState::ONLINE),
+            fn (PlayerInfo $playerInfo) => PlayerService::getInstance()->cache($playerInfo),
+            function(EmptyResponse $response) use ($extraData, $xboxAlivePlayerInfo): void {
+                if ($response->getMessage() !== Service::PLAYER_NOT_FOUND_RESPONSE) {
+                    return;
+                }
+
+                PlayerService::getInstance()->post(
+                    $playerInfo = new PlayerInfo(
+                        $xboxAlivePlayerInfo->getXuid(),
+                        $xboxAlivePlayerInfo->getUsername(),
+                        date('Y-m-d H:i:s'),
+                        PlayerState::ONLINE,
+                        date('Y-m-d H:i:s'),
+                        date('Y-m-d H:i:s'),
+                        [$xboxAlivePlayerInfo->getUsername()],
+                        [$extraData['WaterDog_IP']]
+                    ),
+                    function (PongResponse $pong) use ($playerInfo): void {
+                        Gorufus::getInstance()->getLogger()->info(TextFormat::GREEN . 'Player ' . $playerInfo->getName() . ' has joined the server!');
+
+                        PlayerService::getInstance()->cache($playerInfo);
+                    },
+                    fn(EmptyResponse $response) => Gorufus::getInstance()->getLogger()->error(TextFormat::RED . 'Failed to post player info: ' . $response->getMessage())
+                );
+            }
+        );
+    }
+}

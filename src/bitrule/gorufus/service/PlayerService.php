@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace bitrule\gorufus\service;
+
+use bitrule\gorufus\object\PlayerInfo;
+use bitrule\gorufus\object\query\PlayerState;
+use bitrule\services\response\EmptyResponse;
+use bitrule\services\response\PongResponse;
+use bitrule\services\Service;
+use Closure;
+use libasynCurl\Curl;
+use pocketmine\utils\InternetRequestResult;
+use pocketmine\utils\SingletonTrait;
+
+final class PlayerService {
+    use SingletonTrait {
+        setInstance as private;
+        reset as private;
+    }
+
+    /**
+     * Let know if the service is running
+     * This is updated when we receive the Pong response every 5 seconds!
+     *
+     * @var bool $running
+     */
+    private bool $running = false;
+    /** @var array<string, PlayerInfo> */
+    private array $playerInfo = [];
+
+    /**
+     * @return bool
+     */
+    public function isRunning(): bool {
+        return $this->running;
+    }
+
+    /**
+     * @param PlayerInfo $playerInfo
+     */
+    public function cache(PlayerInfo $playerInfo): void {
+        $this->playerInfo[$playerInfo->getXuid()] = $playerInfo;
+    }
+
+    /**
+     * @param string $xuid
+     *
+     * @return PlayerInfo|null
+     */
+    public function getPlayerInfo(string $xuid): ?PlayerInfo {
+        return $this->playerInfo[$xuid] ?? null;
+    }
+
+    /**
+     * @param string $xuid
+     */
+    public function unload(string $xuid): void {
+        unset($this->playerInfo[$xuid]);
+    }
+
+    /**
+     * Sent a ping request to the service
+     * If we receive any exception, we will consider the service as not running
+     * If we receive a pong response, we will consider the service as running
+     */
+    public function ping(): void {
+        Curl::getRequest(
+            Service::URL,
+            10,
+            Service::defaultHeaders(),
+            function (?InternetRequestResult $result): void {
+                $this->running = $result !== null && $result->getCode() === Service::CODE_OK;
+            }
+        );
+    }
+
+    /**
+     * @param string                       $query
+     * @param Closure(PlayerInfo): void    $onCompletion
+     * @param Closure(EmptyResponse): void $onFail
+     */
+    public function fetch(string $query, Closure $onCompletion, Closure $onFail): void {
+        Curl::getRequest(
+            Service::URL . '/player' . $query,
+            10,
+            Service::defaultHeaders(),
+            function (?InternetRequestResult $result) use ($onCompletion, $onFail): void {
+                if ($result === null) {
+                    $onFail(EmptyResponse::create(Service::CODE_BAD_REQUEST_GATEWAY, 'No body'));
+
+                    return;
+                }
+
+                $body = json_decode($result->getBody(), true);
+                if (!is_array($body) || !isset($body['message'])) {
+                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'Failed to fetch player'));
+
+                    return;
+                }
+
+                $code = $result->getCode();
+                if ($code === Service::CODE_NOT_FOUND) {
+                    $onFail(EmptyResponse::create(Service::CODE_NOT_FOUND, Service::PLAYER_NOT_FOUND_RESPONSE));
+
+                    return;
+                }
+
+                if ($code !== Service::CODE_OK) {
+                    $onFail(EmptyResponse::create($code, $body['message']));
+                } else {
+                    $onCompletion(PlayerInfo::fromArray($body));
+                }
+            }
+        );
+    }
+
+    /**
+     * @param PlayerInfo                   $playerInfo
+     * @param Closure(PongResponse): void  $onCompletion
+     * @param Closure(EmptyResponse): void $onFail
+     */
+    public function post(PlayerInfo $playerInfo, Closure $onCompletion, Closure $onFail): void {
+        $initialTimestamp = microtime(true);
+
+        $args = [
+            'xuid' => $playerInfo->getXuid(),
+            'name' => $playerInfo->getName(),
+            'state' => $playerInfo->getState()->name,
+            'last_join_date' => $playerInfo->getLastJoinDate(),
+            'last_logout_date' => $playerInfo->getLastLogoutDate(),
+            'known_aliases' => $playerInfo->getKnownAliases(),
+            'known_addresses' => $playerInfo->getKnownAddresses()
+        ];
+
+        Curl::postRequest(
+            Service::URL . '/player' . Service::createQueryByXuid($playerInfo->getXuid(), $playerInfo->getState()),
+            $args,
+            10,
+            Service::defaultHeaders(),
+            function (?InternetRequestResult $result) use ($initialTimestamp, $onCompletion, $onFail): void {
+                if ($result === null) {
+                    $onFail(EmptyResponse::create(Service::CODE_BAD_REQUEST_GATEWAY, 'No body'));
+
+                    return;
+                }
+
+                $body = json_decode($result->getBody(), true);
+                if (!is_array($body) || !isset($body['message'])) {
+                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'Failed to fetch player'));
+
+                    return;
+                }
+
+                $code = $result->getCode();
+                if ($code === Service::CODE_NOT_FOUND) {
+                    $onFail(EmptyResponse::create(Service::CODE_NOT_FOUND, Service::PLAYER_NOT_FOUND_RESPONSE));
+
+                    return;
+                }
+
+                if ($code !== Service::CODE_OK) {
+                    $onFail(EmptyResponse::create($code, $body['message']));
+                } else {
+                    $onCompletion(new PongResponse(
+                        $code,
+                        $initialTimestamp,
+                        microtime(true)
+                    ));
+                }
+            }
+        );
+    }
+}
