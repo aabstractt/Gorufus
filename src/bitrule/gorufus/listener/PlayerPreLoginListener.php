@@ -23,7 +23,7 @@ final class PlayerPreLoginListener implements Listener {
     /**
      * @param PlayerPreLoginEvent $ev
      *
-     * @priority MONITOR
+     * @priority NORMAL
      */
     public function onPlayerPreLoginListener(PlayerPreLoginEvent $ev): void {
         $xboxAlivePlayerInfo = $ev->getPlayerInfo();
@@ -52,11 +52,14 @@ final class PlayerPreLoginListener implements Listener {
             return;
         }
 
+        echo 'Fetching!' . PHP_EOL;
         PlayerService::getInstance()->fetch(
             Service::createQueryByXuid($xboxAlivePlayerInfo->getXuid(), PlayerState::ONLINE),
             fn (PlayerInfo $playerInfo) => PlayerService::getInstance()->cache($playerInfo),
             function(EmptyResponse $response) use ($extraData, $xboxAlivePlayerInfo): void {
                 if ($response->getMessage() !== Service::PLAYER_NOT_FOUND_RESPONSE) {
+                    Gorufus::getInstance()->getLogger()->error(TextFormat::RED . 'Failed to load player info: ' . $response->getMessage());
+
                     return;
                 }
 

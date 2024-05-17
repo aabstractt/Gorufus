@@ -98,7 +98,7 @@ final class PlayerService {
      */
     public function fetch(string $query, Closure $onCompletion, Closure $onFail): void {
         Curl::getRequest(
-            Service::URL . '/player' . $query,
+            Service::URL . '/players' . $query,
             10,
             Service::defaultHeaders(),
             function (?InternetRequestResult $result) use ($onCompletion, $onFail): void {
@@ -110,7 +110,7 @@ final class PlayerService {
 
                 $body = json_decode($result->getBody(), true);
                 if (!is_array($body) || !isset($body['message'])) {
-                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'Failed to fetch player'));
+                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No valid body message'));
 
                     return;
                 }
@@ -125,7 +125,11 @@ final class PlayerService {
                 if ($code !== Service::CODE_OK) {
                     $onFail(EmptyResponse::create($code, $body['message']));
                 } else {
-                    $onCompletion(PlayerInfo::fromArray($body));
+                    try {
+                        $onCompletion(PlayerInfo::fromArray($body));
+                    } catch (\Exception $ignored) {
+                        $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'Failed to parse player'));
+                    }
                 }
             }
         );
@@ -150,7 +154,7 @@ final class PlayerService {
         ];
 
         Curl::postRequest(
-            Service::URL . '/player' . Service::createQueryByXuid($playerInfo->getXuid(), $playerInfo->getState()),
+            Service::URL . '/players' . Service::createQueryByXuid($playerInfo->getXuid(), $playerInfo->getState()),
             $args,
             10,
             Service::defaultHeaders(),
@@ -163,7 +167,7 @@ final class PlayerService {
 
                 $body = json_decode($result->getBody(), true);
                 if (!is_array($body) || !isset($body['message'])) {
-                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'Failed to fetch player'));
+                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No body after post'));
 
                     return;
                 }

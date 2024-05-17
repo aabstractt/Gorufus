@@ -46,7 +46,7 @@ final class EmptyResponse {
                 Service::CODE_UNAUTHORIZED => 'This server is not authorized to create groups',
                 Service::CODE_INTERNAL_SERVER_ERROR => 'Internal server error',
                 Service::CODE_BAD_REQUEST_GATEWAY => 'Bad request gateway',
-                default => 'Failed to create group (HTTP ' . $code . ')'
+                default => 'No valid request (HTTP ' . $code . ')'
             };
         }
 
