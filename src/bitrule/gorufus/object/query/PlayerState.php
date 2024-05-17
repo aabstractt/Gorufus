@@ -17,7 +17,7 @@ enum PlayerState {
      * @return PlayerState
      */
     public static function valueOf(string $name): PlayerState {
-        return match ($name) {
+        return match (strtoupper($name)) {
             'ONLINE' => PlayerState::ONLINE,
             'OFFLINE' => PlayerState::OFFLINE,
             default => throw new InvalidArgumentException("Invalid PlayerState name: $name"),

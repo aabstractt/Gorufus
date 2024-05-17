@@ -40,13 +40,13 @@ final class PlayerPreLoginListener implements Listener {
         }
 
         $extraData = $xboxAlivePlayerInfo->getExtraData();
-        if (!isset($extraData['WaterDog_IP'])) {
+        if (!isset($extraData['Waterdog_IP'])) {
             $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'Failed to get your IP address. Please try again later.');
 
             return;
         }
 
-        if (!is_string($extraData['WaterDog_IP'])) {
+        if (!is_string($extraData['Waterdog_IP'])) {
             $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'Failed to get your IP address. Please try again later.');
 
             return;
@@ -69,7 +69,7 @@ final class PlayerPreLoginListener implements Listener {
                         date('Y-m-d H:i:s'),
                         date('Y-m-d H:i:s'),
                         [$xboxAlivePlayerInfo->getUsername()],
-                        [$extraData['WaterDog_IP']]
+                        [$extraData['Waterdog_IP']]
                     ),
                     function (PongResponse $pong) use ($playerInfo): void {
                         Gorufus::getInstance()->getLogger()->info(TextFormat::GREEN . 'Player ' . $playerInfo->getName() . ' has joined the server!');

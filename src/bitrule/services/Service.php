@@ -38,7 +38,7 @@ final class Service {
     public const CODE_INTERNAL_SERVER_ERROR = 500;
     public const CODE_BAD_REQUEST_GATEWAY = 502;
 
-    private bool $loaded;
+    private bool $loaded = false;
 
     private array $defaultHeaders = [
     	'Content-Type: application/json'
@@ -102,7 +102,7 @@ final class Service {
      * @return string
      */
     public static function createQueryByXuid(string $xuid, PlayerState $state): string {
-        return self::PLAYER_QUERY_XUID . $xuid . self::PLAYER_QUERY_STATE . $state->name;
+        return self::PLAYER_QUERY_XUID . $xuid . self::PLAYER_QUERY_STATE . strtolower($state->name);
     }
 
     /**
@@ -112,6 +112,6 @@ final class Service {
      * @return string
      */
     public static function createQueryByName(string $name, PlayerState $state): string {
-        return self::PLAYER_QUERY_NAME . $name . self::PLAYER_QUERY_STATE . $state->name;
+        return self::PLAYER_QUERY_NAME . $name . self::PLAYER_QUERY_STATE . strtolower($state->name);
     }
 }

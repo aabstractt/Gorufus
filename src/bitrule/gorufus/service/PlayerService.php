@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace bitrule\gorufus\service;
 
+use bitrule\gorufus\Gorufus;
 use bitrule\gorufus\object\PlayerInfo;
 use bitrule\services\response\EmptyResponse;
 use bitrule\services\response\PongResponse;
@@ -69,11 +70,23 @@ final class PlayerService {
      */
     public function ping(): void {
         Curl::getRequest(
-            Service::URL,
+            Service::URL . '/ping',
             10,
             Service::defaultHeaders(),
             function (?InternetRequestResult $result): void {
+                $oldRunning = $this->running;
+
                 $this->running = $result !== null && $result->getCode() === Service::CODE_OK;
+
+                if ($oldRunning && !$this->running) {
+                    Gorufus::getInstance()->getLogger()->warning('Our Service is now shutdown!');
+
+                    return;
+                }
+
+                if (!$oldRunning && $this->running) {
+                    Gorufus::getInstance()->getLogger()->info('Our Service is now running!');
+                }
             }
         );
     }
@@ -129,7 +142,7 @@ final class PlayerService {
         $args = [
         	'xuid' => $playerInfo->getXuid(),
         	'name' => $playerInfo->getName(),
-        	'state' => $playerInfo->getState()->name,
+        	'state' => strtolower($playerInfo->getState()->name),
         	'last_join_date' => $playerInfo->getLastJoinDate(),
         	'last_logout_date' => $playerInfo->getLastLogoutDate(),
         	'known_aliases' => $playerInfo->getKnownAliases(),

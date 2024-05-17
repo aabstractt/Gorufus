@@ -1,7 +1,7 @@
 ---
-name: plugin_name
-author: Abstract
+name: Gorufus
+author: bitrule
 version: "1.0"
-api: 4.0.0
-main: main
+api: 5.0.0
+main: bitrule\gorufus\Gorufus
 ...
