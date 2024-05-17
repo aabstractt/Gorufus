@@ -27,8 +27,8 @@ final class PlayerPreLoginListener implements Listener {
      * @priority NORMAL
      */
     public function onPlayerPreLoginListener(PlayerPreLoginEvent $ev): void {
-        $xboxAlivePlayerInfo = $ev->getPlayerInfo();
-        if (!$xboxAlivePlayerInfo instanceof XboxLivePlayerInfo) {
+        $xboxLivePlayerInfo = $ev->getPlayerInfo();
+        if (!$xboxLivePlayerInfo instanceof XboxLivePlayerInfo) {
             $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'You must be signed in to Xbox Live to join this server.');
 
             return;
@@ -40,7 +40,7 @@ final class PlayerPreLoginListener implements Listener {
             return;
         }
 
-        $extraData = $xboxAlivePlayerInfo->getExtraData();
+        $extraData = $xboxLivePlayerInfo->getExtraData();
         if (!isset($extraData['Waterdog_IP'])) {
             $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'Failed to get your IP address. Please try again later.');
 
@@ -54,24 +54,26 @@ final class PlayerPreLoginListener implements Listener {
         }
 
         PlayerService::getInstance()->fetch(
-            Service::createQueryByXuid($xboxAlivePlayerInfo->getXuid(), PlayerState::ONLINE),
+            Service::createQueryByXuid($xboxLivePlayerInfo->getXuid(), PlayerState::ONLINE),
             fn (PlayerInfo $playerInfo) => PlayerService::getInstance()->cache($playerInfo),
-            function(EmptyResponse $response) use ($extraData, $xboxAlivePlayerInfo): void {
+            function(EmptyResponse $response) use ($extraData, $xboxLivePlayerInfo): void {
                 if ($response->getMessage() !== Service::PLAYER_NOT_FOUND_RESPONSE) {
                     Gorufus::getInstance()->getLogger()->error(TextFormat::RED . 'Failed to load player info: ' . $response->getMessage());
+
+                    Service::getInstance()->addFailedRequest($xboxLivePlayerInfo->getXuid());
 
                     return;
                 }
 
                 PlayerService::getInstance()->post(
                     $playerInfo = new PlayerInfo(
-                        $xboxAlivePlayerInfo->getXuid(),
-                        $xboxAlivePlayerInfo->getUsername(),
+                        $xboxLivePlayerInfo->getXuid(),
+                        $xboxLivePlayerInfo->getUsername(),
                         date('Y-m-d H:i:s'),
                         PlayerState::ONLINE,
                         date('Y-m-d H:i:s'),
                         date('Y-m-d H:i:s'),
-                        [$xboxAlivePlayerInfo->getUsername()],
+                        [$xboxLivePlayerInfo->getUsername()],
                         [$extraData['Waterdog_IP']]
                     ),
                     function (PongResponse $pong) use ($playerInfo): void {
@@ -79,7 +81,11 @@ final class PlayerPreLoginListener implements Listener {
 
                         PlayerService::getInstance()->cache($playerInfo);
                     },
-                    fn(EmptyResponse $response) => Gorufus::getInstance()->getLogger()->error(TextFormat::RED . 'Failed to post player info: ' . $response->getMessage())
+                    function (EmptyResponse $response) use ($xboxLivePlayerInfo): void {
+                        Gorufus::getInstance()->getLogger()->error(TextFormat::RED . 'Failed to post player info: ' . $response->getMessage());
+
+                        Service::getInstance()->addFailedRequest($xboxLivePlayerInfo->getXuid());
+                    }
                 );
             }
         );

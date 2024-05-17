@@ -41,6 +41,9 @@ final class Service {
 
     private bool $loaded = false;
 
+    /** @var string[] */
+    private array $failedRequests = [];
+
     private array $defaultHeaders = [
     	'Content-Type: application/json'
     ];
@@ -87,6 +90,34 @@ final class Service {
         }
 
         $this->defaultHeaders[] = 'X-API-KEY: ' . $apiKey;
+    }
+
+    /**
+     * @param string $xuid
+     */
+    public function addFailedRequest(string $xuid): void {
+        if ($this->hasFailedRequest($xuid)) return;
+
+        $this->failedRequests[] = $xuid;
+    }
+
+    /**
+     * @param string $xuid
+     *
+     * @return bool
+     */
+    public function hasFailedRequest(string $xuid): bool {
+        return in_array($xuid, $this->failedRequests, true);
+    }
+
+    /**
+     * @param string $xuid
+     */
+    public function removeFailedRequest(string $xuid): void {
+        $key = array_search($xuid, $this->failedRequests, true);
+        if ($key === false) return;
+
+        unset($this->failedRequests[$key]);
     }
 
     /**
