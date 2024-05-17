@@ -13,6 +13,7 @@ use pocketmine\Server;
 use pocketmine\utils\SingletonTrait;
 use function is_file;
 use function is_string;
+use function strtolower;
 
 final class Service {
     use SingletonTrait {

@@ -17,6 +17,7 @@ use pocketmine\player\XboxLivePlayerInfo;
 use pocketmine\utils\TextFormat;
 use function date;
 use function is_string;
+use function round;
 
 final class PlayerPreLoginListener implements Listener {
 
