@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace bitrule\gorufus\service;
 
 use bitrule\gorufus\object\PlayerInfo;
-use bitrule\gorufus\object\query\PlayerState;
 use bitrule\services\response\EmptyResponse;
 use bitrule\services\response\PongResponse;
 use bitrule\services\Service;
@@ -13,6 +12,9 @@ use Closure;
 use libasynCurl\Curl;
 use pocketmine\utils\InternetRequestResult;
 use pocketmine\utils\SingletonTrait;
+use function is_array;
+use function json_decode;
+use function microtime;
 
 final class PlayerService {
     use SingletonTrait {
@@ -125,13 +127,13 @@ final class PlayerService {
         $initialTimestamp = microtime(true);
 
         $args = [
-            'xuid' => $playerInfo->getXuid(),
-            'name' => $playerInfo->getName(),
-            'state' => $playerInfo->getState()->name,
-            'last_join_date' => $playerInfo->getLastJoinDate(),
-            'last_logout_date' => $playerInfo->getLastLogoutDate(),
-            'known_aliases' => $playerInfo->getKnownAliases(),
-            'known_addresses' => $playerInfo->getKnownAddresses()
+        	'xuid' => $playerInfo->getXuid(),
+        	'name' => $playerInfo->getName(),
+        	'state' => $playerInfo->getState()->name,
+        	'last_join_date' => $playerInfo->getLastJoinDate(),
+        	'last_logout_date' => $playerInfo->getLastLogoutDate(),
+        	'known_aliases' => $playerInfo->getKnownAliases(),
+        	'known_addresses' => $playerInfo->getKnownAddresses()
         ];
 
         Curl::postRequest(

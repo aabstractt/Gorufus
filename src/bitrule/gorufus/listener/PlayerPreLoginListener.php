@@ -15,6 +15,8 @@ use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerPreLoginEvent;
 use pocketmine\player\XboxLivePlayerInfo;
 use pocketmine\utils\TextFormat;
+use function date;
+use function is_string;
 
 final class PlayerPreLoginListener implements Listener {
 

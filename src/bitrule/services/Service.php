@@ -8,10 +8,11 @@ use bitrule\gorufus\object\query\PlayerState;
 use Exception;
 use InvalidArgumentException;
 use libasynCurl\Curl;
-use pocketmine\plugin\Plugin;
 use pocketmine\plugin\PluginBase;
 use pocketmine\Server;
 use pocketmine\utils\SingletonTrait;
+use function is_file;
+use function is_string;
 
 final class Service {
     use SingletonTrait {
@@ -40,7 +41,7 @@ final class Service {
     private bool $loaded;
 
     private array $defaultHeaders = [
-        'Content-Type: application/json'
+    	'Content-Type: application/json'
     ];
 
     /**

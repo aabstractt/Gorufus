@@ -6,6 +6,8 @@ namespace bitrule\gorufus\object;
 
 use bitrule\gorufus\object\query\PlayerState;
 use InvalidArgumentException;
+use function in_array;
+use function is_string;
 
 final class PlayerInfo {
 
