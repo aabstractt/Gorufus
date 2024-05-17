@@ -147,6 +147,7 @@ final class PlayerService {
         	'xuid' => $playerInfo->getXuid(),
         	'name' => $playerInfo->getName(),
         	'state' => strtolower($playerInfo->getState()->name),
+            'first_join_date' => $playerInfo->getFirstJoinDate(),
         	'last_join_date' => $playerInfo->getLastJoinDate(),
         	'last_logout_date' => $playerInfo->getLastLogoutDate(),
         	'known_aliases' => $playerInfo->getKnownAliases(),
