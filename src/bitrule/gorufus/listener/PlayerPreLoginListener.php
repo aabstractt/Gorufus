@@ -52,7 +52,6 @@ final class PlayerPreLoginListener implements Listener {
             return;
         }
 
-        echo 'Fetching!' . PHP_EOL;
         PlayerService::getInstance()->fetch(
             Service::createQueryByXuid($xboxAlivePlayerInfo->getXuid(), PlayerState::ONLINE),
             fn (PlayerInfo $playerInfo) => PlayerService::getInstance()->cache($playerInfo),
@@ -75,7 +74,7 @@ final class PlayerPreLoginListener implements Listener {
                         [$extraData['Waterdog_IP']]
                     ),
                     function (PongResponse $pong) use ($playerInfo): void {
-                        Gorufus::getInstance()->getLogger()->info(TextFormat::GREEN . 'Player ' . $playerInfo->getName() . ' has joined the server!');
+                        Gorufus::getInstance()->getLogger()->info(TextFormat::GREEN . 'Player info posted in our API Service (' . round($pong->getResponseTimestamp() - $pong->getInitialTimestamp(), 2) . 'ms)');
 
                         PlayerService::getInstance()->cache($playerInfo);
                     },

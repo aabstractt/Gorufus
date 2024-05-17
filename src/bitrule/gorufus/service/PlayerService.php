@@ -136,6 +136,10 @@ final class PlayerService {
     }
 
     /**
+     * Sent a post request to our API Service
+     * This is used to update the player information
+     * If the player is not found, we will return a 404 response
+     *
      * @param PlayerInfo                   $playerInfo
      * @param Closure(PongResponse): void  $onCompletion
      * @param Closure(EmptyResponse): void $onFail
@@ -175,7 +179,7 @@ final class PlayerService {
 
                 $code = $result->getCode();
                 if ($code === Service::CODE_NOT_FOUND) {
-                    $onFail(EmptyResponse::create(Service::CODE_NOT_FOUND, Service::PLAYER_NOT_FOUND_RESPONSE));
+                    $onFail(EmptyResponse::create(Service::CODE_NOT_FOUND, 'Route not found'));
 
                     return;
                 }
