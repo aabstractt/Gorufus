@@ -39,17 +39,10 @@ final class MessageBrokerThread extends Thread {
     protected function onRun(): void {
         require $this->autoloaderPath;
 
-        $addressSplit = explode(':', $this->address);
-
-        $redis = new Client([
-            'scheme' => 'tcp',
-            'host' => $addressSplit[0],
-            'port' => $addressSplit[1] ?? 6379,
-            'password' => $this->password,
-            'read_write_timeout' => -1
-        ]);
-
-        $notifier = $this->sleeperHandlerEntry->createNotifier();
+        $redis = new Client(self::wrapAuthData($this->address, $this->password));
+        if (!$redis->isConnected()) {
+            throw new RuntimeException('Failed to connect to Redis');
+        }
 
         $pubSub = $redis->pubSubLoop();
         if ($pubSub === null) {
@@ -58,6 +51,7 @@ final class MessageBrokerThread extends Thread {
 
         $pubSub->subscribe($this->channel);
 
+        $notifier = $this->sleeperHandlerEntry->createNotifier();
         while ($pubSub->valid()) {
             $message = $pubSub->current();
             if (!is_array($message)) {
@@ -133,5 +127,28 @@ final class MessageBrokerThread extends Thread {
             $sleeperHandlerEntry,
             $threadToMainBuffer
         );
+    }
+
+    /**
+     * @param string $address
+     * @param string $password
+     *
+     * @return array
+     */
+    public static function wrapAuthData(string $address, string $password): array {
+        $addressSplit = explode(':', $address);
+        if (count($addressSplit) < 1) {
+            throw new RuntimeException('Invalid address');
+        }
+
+        $authData = [
+            'scheme' => 'tcp',
+            'host' => $addressSplit[0],
+            'port' => $addressSplit[1] ?? 6379,
+            'read_write_timeout' => -1
+        ];
+        if ($password !== '') $authData['password'] = $password;
+
+        return $authData;
     }
 }

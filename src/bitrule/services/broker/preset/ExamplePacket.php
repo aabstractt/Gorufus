@@ -42,4 +42,19 @@ final class ExamplePacket extends AbstractPacket {
      * Method to handle the packet
      */
     public function onHandle(): void {}
+
+    /**
+     * @param string $serverId
+     * @param string $playerName
+     *
+     * @return self
+     */
+    public static function create(string $serverId, string $playerName): self {
+        $packet = new ExamplePacket();
+
+        $packet->serverId = $serverId;
+        $packet->playerName = $playerName;
+
+        return $packet;
+    }
 }

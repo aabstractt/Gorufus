@@ -7,7 +7,7 @@ namespace bitrule\services;
 use bitrule\gorufus\object\query\PlayerState;
 use bitrule\services\broker\AbstractPacket;
 use bitrule\services\broker\MessageBrokerThread;
-use bitrule\services\broker\preset\ExamplePacket;
+use bitrule\services\listener\PlayerLoginListener;
 use Exception;
 use InvalidArgumentException;
 use libasynCurl\Curl;
@@ -102,8 +102,18 @@ final class Service {
 
         $this->defaultHeaders[] = 'X-API-KEY: ' . $apiKey;
 
+        Server::getInstance()->getPluginManager()->registerEvents(new PlayerLoginListener(), $plugin);
+
         $this->messageBrokerThread = MessageBrokerThread::create($plugin);
         $this->messageBrokerThread->start(Thread::INHERIT_CONSTANTS);
+    }
+
+    public function shutdown(): void {
+        if (!$this->loaded) return;
+
+        $this->loaded = false;
+
+        $this->messageBrokerThread?->shutdown();
     }
 
     /**
