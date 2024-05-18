@@ -136,7 +136,7 @@ final class PlayerInfo {
      * @return self
      */
     public static function fromArray(array $body): self {
-        if (!isset($body['xuid'], $body['name'], $body['first_join_date'], $body['state'], $body['last_join_date'], $body['last_logout_date'])) {
+        if (!isset($body['xuid'], $body['name'], $body['first_join_date'], $body['state'], $body['last_join_date'])) {
             throw new InvalidArgumentException('Invalid player info array');
         }
 
@@ -150,7 +150,7 @@ final class PlayerInfo {
             $body['first_join_date'],
             PlayerState::valueOf($body['state']),
             $body['last_join_date'],
-            $body['last_logout_date'],
+            $body['last_logout_date'] ?? null,
             $body['known_aliases'] ?? [],
             $body['known_addresses'] ?? []
         );

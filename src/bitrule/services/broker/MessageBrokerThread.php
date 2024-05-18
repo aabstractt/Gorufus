@@ -40,6 +40,8 @@ final class MessageBrokerThread extends Thread {
         require $this->autoloaderPath;
 
         $redis = new Client(self::wrapAuthData($this->address, $this->password));
+        $redis->connect();
+
         if (!$redis->isConnected()) {
             throw new RuntimeException('Failed to connect to Redis');
         }
@@ -52,21 +54,14 @@ final class MessageBrokerThread extends Thread {
         $pubSub->subscribe($this->channel);
 
         $notifier = $this->sleeperHandlerEntry->createNotifier();
-        while ($pubSub->valid()) {
-            $message = $pubSub->current();
-            if (!is_array($message)) {
-                throw new RuntimeException('Invalid message received');
-            }
-
-            // TODO: Maybe this not is working as expected
-
-            if ($message['kind'] === 'message') {
-                $this->threadToMainBuffer[] = $message['payload'];
+        foreach ($pubSub as $message) {
+            if ($message->kind === 'message') {
+                $this->threadToMainBuffer[] = $message->payload;
                 $notifier->wakeupSleeper();
             }
-
-            $pubSub->next();
         }
+
+        echo 'Bye' . PHP_EOL;
     }
 
     public function shutdown(): void {
@@ -79,17 +74,17 @@ final class MessageBrokerThread extends Thread {
         }
 
         $config = $plugin->getConfig();
-        $address = $config->get('redis.address');
+        $address = $config->getNested('redis.address');
         if (!is_string($address)) {
             throw new RuntimeException('Invalid address');
         }
 
-        $password = $config->get('redis.password');
+        $password = $config->getNested('redis.password');
         if (!is_string($password)) {
             throw new RuntimeException('Invalid password');
         }
 
-        $channel = $config->get('redis.channel');
+        $channel = $config->getNested('redis.channel');
         if (!is_string($channel)) {
             throw new RuntimeException('Invalid channel');
         }
@@ -109,7 +104,7 @@ final class MessageBrokerThread extends Thread {
 
                 $packetSerializer = PacketSerializer::decoder($buffer, 0);
 
-                $packet = Service::getInstance()->getPacketByPid($pid = $packetSerializer->getUnsignedVarInt());
+                $packet = Service::getInstance()->getPacketByPid($pid = $packetSerializer->getInt());
                 if ($packet === null) {
                     throw new RuntimeException('Packet for PID ' . $pid . ' not found');
                 }

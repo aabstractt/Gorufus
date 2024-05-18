@@ -25,11 +25,6 @@ abstract class AbstractPacket {
     /**
      * @param PacketSerializer $packetSerializer
      */
-    abstract public function encode(PacketSerializer $packetSerializer): void;
-
-    /**
-     * @param PacketSerializer $packetSerializer
-     */
     abstract public function decode(PacketSerializer $packetSerializer): void;
 
     /**

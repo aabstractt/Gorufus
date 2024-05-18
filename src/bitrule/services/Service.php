@@ -43,7 +43,19 @@ final class Service {
     public const CODE_INTERNAL_SERVER_ERROR = 500;
     public const CODE_BAD_REQUEST_GATEWAY = 502;
 
+    /**
+     * Let know if the service is loaded
+     *
+     * @var bool $loaded
+     */
     private bool $loaded = false;
+    /**
+     * The server id is used to identify the server
+     * this created using address and port
+     *
+     * @var string|null $serverId
+     */
+    private ?string $serverId = null;
 
     /** @var string[] */
     private array $failedRequests = [];
@@ -106,6 +118,8 @@ final class Service {
 
         $this->messageBrokerThread = MessageBrokerThread::create($plugin);
         $this->messageBrokerThread->start(Thread::INHERIT_CONSTANTS);
+
+        $this->serverId = Server::getInstance()->getIp() . ':' . Server::getInstance()->getPort();
     }
 
     public function shutdown(): void {
@@ -114,6 +128,17 @@ final class Service {
         $this->loaded = false;
 
         $this->messageBrokerThread?->shutdown();
+    }
+
+    /**
+     * @return string
+     */
+    public function getServerId(): string {
+        if ($this->serverId === null) {
+            throw new InvalidArgumentException('Server ID is null');
+        }
+
+        return $this->serverId;
     }
 
     /**
@@ -161,7 +186,11 @@ final class Service {
      * @return AbstractPacket|null
      */
     public function getPacketByPid(int $pid): ?AbstractPacket {
-        return (clone $this->packetsPool[$pid]) ?? null;
+        if (!isset($this->packetsPool[$pid])) {
+            throw new InvalidArgumentException('Packet with PID ' . $pid . ' not found');
+        }
+
+        return clone $this->packetsPool[$pid];
     }
 
     /**

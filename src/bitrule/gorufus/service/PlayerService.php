@@ -99,7 +99,7 @@ final class PlayerService {
      */
     public function fetch(string $query, Closure $onCompletion, Closure $onFail): void {
         Curl::getRequest(
-            Service::URL . '/players' . $query,
+            Service::URL . '/player' . $query,
             10,
             Service::defaultHeaders(),
             function (?InternetRequestResult $result) use ($onCompletion, $onFail): void {
@@ -110,28 +110,38 @@ final class PlayerService {
                 }
 
                 $body = json_decode($result->getBody(), true);
-                if (!is_array($body) || !isset($body['message'])) {
-                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No valid body message'));
+                if (!is_array($body)) {
+                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No valid body response'));
 
                     return;
                 }
 
                 $code = $result->getCode();
+                if ($code === Service::CODE_OK) {
+                    try {
+                        $onCompletion(PlayerInfo::fromArray($body));
+                    } catch (\Exception $ignored) {
+                        $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'Failed to parse player'));
+
+                        Gorufus::getInstance()->getLogger()->error('Failed to parse player: ' . $ignored->getMessage());
+                    }
+
+                    return;
+                }
+
+                if (!isset($body['message'])) {
+                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No valid body message'));
+
+                    return;
+                }
+
                 if ($code === Service::CODE_NOT_FOUND) {
                     $onFail(EmptyResponse::create(Service::CODE_NOT_FOUND, Service::PLAYER_NOT_FOUND_RESPONSE));
 
                     return;
                 }
 
-                if ($code !== Service::CODE_OK) {
-                    $onFail(EmptyResponse::create($code, $body['message']));
-                } else {
-                    try {
-                        $onCompletion(PlayerInfo::fromArray($body));
-                    } catch (\Exception $ignored) {
-                        $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'Failed to parse player'));
-                    }
-                }
+                $onFail(EmptyResponse::create($code, $body['message']));
             }
         );
     }
@@ -160,7 +170,7 @@ final class PlayerService {
         ];
 
         Curl::postRequest(
-            Service::URL . '/players' . Service::createQueryByXuid($playerInfo->getXuid(), $playerInfo->getState()),
+            Service::URL . '/player' . Service::createQueryByXuid($playerInfo->getXuid(), $playerInfo->getState()),
             $args,
             10,
             Service::defaultHeaders(),
@@ -172,27 +182,68 @@ final class PlayerService {
                 }
 
                 $body = json_decode($result->getBody(), true);
-                if (!is_array($body) || !isset($body['message'])) {
-                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No body after post'));
+                if (!is_array($body)) {
+                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No valid body response after post'));
 
                     return;
                 }
 
                 $code = $result->getCode();
+                if ($code === Service::CODE_OK) {
+                    $onCompletion(new PongResponse(
+                        $code,
+                        $initialTimestamp,
+                        microtime(true)
+                    ));
+
+                    return;
+                }
+
+                if (!isset($body['message'])) {
+                    $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No body after post'));
+
+                    return;
+                }
+
                 if ($code === Service::CODE_NOT_FOUND) {
                     $onFail(EmptyResponse::create(Service::CODE_NOT_FOUND, 'Route not found'));
 
                     return;
                 }
 
+                $onFail(EmptyResponse::create($code, $body['message']));
+            }
+        );
+    }
+
+    /**
+     * @param string $xuid
+     */
+    public function postJoined(string $xuid): void {
+        Curl::postRequest(
+            Service::URL . '/player/joined?xuid=' . $xuid . '&server_id=' . Service::getInstance()->getServerId(),
+            [],
+            10,
+            Service::defaultHeaders(),
+            function (?InternetRequestResult $result): void {
+                if ($result === null) {
+                    Gorufus::getInstance()->getLogger()->warning('Failed to post joined');
+
+                    return;
+                }
+
+                $body = json_decode($result->getBody(), true);
+                if (!is_array($body) || !isset($body['message'])) {
+                    Gorufus::getInstance()->getLogger()->warning('Failed to post joined: No body');
+
+                    return;
+                }
+
+                $code = $result->getCode();
                 if ($code !== Service::CODE_OK) {
-                    $onFail(EmptyResponse::create($code, $body['message']));
+                    Gorufus::getInstance()->getLogger()->warning('Failed to post joined: ' . $body['message']);
                 } else {
-                    $onCompletion(new PongResponse(
-                        $code,
-                        $initialTimestamp,
-                        microtime(true)
-                    ));
+                    Gorufus::getInstance()->getLogger()->info('Successfully posted joined');
                 }
             }
         );

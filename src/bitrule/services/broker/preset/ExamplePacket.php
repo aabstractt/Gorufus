@@ -21,18 +21,6 @@ final class ExamplePacket extends AbstractPacket {
     /**
      * @param PacketSerializer $packetSerializer
      */
-    public function encode(PacketSerializer $packetSerializer): void {
-        if ($this->serverId === null || $this->playerName === null) {
-            throw new RuntimeException('Server ID or player name is null');
-        }
-
-        $packetSerializer->putString($this->serverId);
-        $packetSerializer->putString($this->playerName);
-    }
-
-    /**
-     * @param PacketSerializer $packetSerializer
-     */
     public function decode(PacketSerializer $packetSerializer): void {
         $this->serverId = $packetSerializer->getString();
         $this->playerName = $packetSerializer->getString();
