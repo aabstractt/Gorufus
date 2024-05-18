@@ -27,8 +27,6 @@ final class PlayerService {
 
     /** @var array<string, PlayerInfo> */
     private array $playerInfo = [];
-    /** @var array<string, Player> */
-    private array $playersObject = [];
 
     /**
      * @param PlayerInfo $playerInfo
@@ -50,14 +48,7 @@ final class PlayerService {
      * @param string $xuid
      */
     public function unload(string $xuid): void {
-        unset($this->playerInfo[$xuid], $this->playersObject[$xuid]);
-    }
-
-    /**
-     * @param Player $player
-     */
-    public function cacheObject(Player $player): void {
-        $this->playersObject[$player->getXuid()] = $player;
+        unset($this->playerInfo[$xuid]);
     }
 
     /**

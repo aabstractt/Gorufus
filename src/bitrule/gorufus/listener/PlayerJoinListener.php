@@ -33,6 +33,6 @@ final class PlayerJoinListener implements Listener {
         }
 
         PlayerService::getInstance()->postJoined($playerInfo->getXuid());
-        PlayerService::getInstance()->cacheObject($player);
+        Service::getInstance()->cacheObject($player);
     }
 }

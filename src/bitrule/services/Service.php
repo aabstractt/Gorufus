@@ -12,6 +12,7 @@ use Exception;
 use InvalidArgumentException;
 use libasynCurl\Curl;
 use pmmp\thread\Thread;
+use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\Server;
@@ -71,6 +72,8 @@ final class Service {
 
     /** @var string[] */
     private array $failedRequests = [];
+    /** @var array<string, Player> */
+    private array $playersObject = [];
     /**
      * The message broker thread
      * for handling Redis pub/sub
@@ -186,6 +189,29 @@ final class Service {
         }
 
         return $this->serverId;
+    }
+
+    /**
+     * @param Player $player
+     */
+    public function cacheObject(Player $player): void {
+        $this->playersObject[$player->getXuid()] = $player;
+    }
+
+    /**
+     * @param string $xuid
+     */
+    public function unloadObject(string $xuid): void {
+        unset($this->playersObject[$xuid]);
+    }
+
+    /**
+     * @param string $xuid
+     *
+     * @return Player|null
+     */
+    public function getPlayerObject(string $xuid): ?Player {
+        return $this->playersObject[$xuid] ?? null;
     }
 
     /**

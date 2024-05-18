@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bitrule\gorufus\listener;
 
 use bitrule\gorufus\service\PlayerService;
+use bitrule\services\Service;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerQuitEvent;
 
@@ -16,6 +17,9 @@ final class PlayerQuitListener implements Listener {
      * @priority NORMAL
      */
     public function onPlayerQuitEvent(PlayerQuitEvent $ev): void {
-        PlayerService::getInstance()->unload($ev->getPlayer()->getXuid());
+        $player = $ev->getPlayer();
+
+        PlayerService::getInstance()->unload($player->getXuid());
+        Service::getInstance()->unloadObject($player->getXuid());
     }
 }

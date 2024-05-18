@@ -53,6 +53,6 @@ final class PlayerJoinedNetworkPacket extends AbstractPacket {
             throw new RuntimeException('Display name is null');
         }
 
-        Server::getInstance()->broadcastMessage(TextFormat::colorize('&7[S] ' . $this->displayName . '&7 joined &f' . $this->serverId . ($this->lastServerId !== null ? '&7 from &f' . $this->lastServerId : '')));
+        Server::getInstance()->broadcastMessage(TextFormat::colorize('&b[S]&r&7 ' . $this->displayName . '&7 joined &f' . $this->serverId . ($this->lastServerId !== null ? '&7 from &f' . $this->lastServerId : '')));
     }
 }
