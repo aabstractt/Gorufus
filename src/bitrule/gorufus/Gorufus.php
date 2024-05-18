@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace bitrule\gorufus;
 
-use bitrule\gorufus\listener\PlayerLoginListener;
+use bitrule\gorufus\listener\PlayerJoinListener;
 use bitrule\gorufus\listener\PlayerPreLoginListener;
+use bitrule\gorufus\listener\PlayerQuitListener;
 use bitrule\gorufus\service\PlayerService;
 use bitrule\gorufus\service\protocol\PlayerJoinedNetworkPacket;
 use bitrule\services\Service;
@@ -27,7 +28,8 @@ final class Gorufus extends PluginBase {
         Service::getInstance()->registerPacket(new PlayerJoinedNetworkPacket());
 
         $this->getServer()->getPluginManager()->registerEvents(new PlayerPreLoginListener(), $this);
-        $this->getServer()->getPluginManager()->registerEvents(new PlayerLoginListener(), $this);
+        $this->getServer()->getPluginManager()->registerEvents(new PlayerJoinListener(), $this);
+        $this->getServer()->getPluginManager()->registerEvents(new PlayerQuitListener(), $this);
 
         $this->getScheduler()->scheduleDelayedRepeatingTask(
             new ClosureTask(fn() => PlayerService::getInstance()->ping()),

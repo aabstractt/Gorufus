@@ -11,6 +11,7 @@ use bitrule\services\response\PongResponse;
 use bitrule\services\Service;
 use Closure;
 use libasynCurl\Curl;
+use pocketmine\player\Player;
 use pocketmine\utils\InternetRequestResult;
 use pocketmine\utils\SingletonTrait;
 use function is_array;
@@ -33,6 +34,8 @@ final class PlayerService {
     private bool $running = false;
     /** @var array<string, PlayerInfo> */
     private array $playerInfo = [];
+    /** @var array<string, Player> */
+    private array $playersObject = [];
 
     /**
      * @return bool
@@ -61,7 +64,14 @@ final class PlayerService {
      * @param string $xuid
      */
     public function unload(string $xuid): void {
-        unset($this->playerInfo[$xuid]);
+        unset($this->playerInfo[$xuid], $this->playersObject[$xuid]);
+    }
+
+    /**
+     * @param Player $player
+     */
+    public function cacheObject(Player $player): void {
+        $this->playersObject[$player->getXuid()] = $player;
     }
 
     /**

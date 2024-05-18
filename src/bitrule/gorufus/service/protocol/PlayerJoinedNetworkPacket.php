@@ -8,6 +8,7 @@ use bitrule\services\broker\AbstractPacket;
 use pocketmine\network\mcpe\protocol\serializer\PacketSerializer;
 use pocketmine\Server;
 use pocketmine\utils\TextFormat;
+use RuntimeException;
 
 final class PlayerJoinedNetworkPacket extends AbstractPacket {
 
@@ -46,8 +47,12 @@ final class PlayerJoinedNetworkPacket extends AbstractPacket {
     }
 
     public function onHandle(): void {
-        if ($this->serverId === null) {
-            throw new \RuntimeException('Server ID is null');
+        if ($this->serverId === null ) {
+            throw new RuntimeException('Server ID is null');
+        }
+
+        if ($this->displayName === null) {
+            throw new RuntimeException('Display name is null');
         }
 
         Server::getInstance()->broadcastMessage(TextFormat::colorize('&7[S] ' . $this->displayName . '&7 joined &f' . $this->serverId . ($this->lastServerId !== null ? '&7 from &f' . $this->lastServerId : '')));

@@ -7,13 +7,12 @@ namespace bitrule\gorufus\listener;
 use bitrule\gorufus\service\PlayerService;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerJoinEvent;
-use pocketmine\utils\TextFormat;
 use RuntimeException;
 
-final class PlayerLoginListener implements Listener {
+final class PlayerJoinListener implements Listener {
 
     /**
-     * @param PlayerLoginEvent $ev
+     * @param PlayerJoinEvent $ev
      *
      * @priority MONITOR
      */
@@ -23,11 +22,17 @@ final class PlayerLoginListener implements Listener {
             throw new RuntimeException('Player is not online');
         }
 
-        $playerInfo = PlayerService::getInstance()->getPlayerInfo($player->getXuid());
+        $playerService = PlayerService::getInstance();
+        if (!$playerService->isRunning()) {
+            throw new RuntimeException('PlayerService is not running');
+        }
+
+        $playerInfo = $playerService->getPlayerInfo($player->getXuid());
         if ($playerInfo === null) {
             throw new RuntimeException('PlayerInfo is null');
         }
 
-        PlayerService::getInstance()->postJoined($playerInfo->getXuid());
+        $playerService->postJoined($playerInfo->getXuid());
+        $playerService->cacheObject($player);
     }
 }

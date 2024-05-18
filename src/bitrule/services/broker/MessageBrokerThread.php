@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bitrule\services\broker;
 
 use bitrule\services\Service;
+use libasynCurl\Curl;
 use pmmp\thread\ThreadSafeArray;
 use pocketmine\plugin\PluginBase;
 use pocketmine\Server;
@@ -15,6 +16,13 @@ use pocketmine\network\mcpe\protocol\serializer\PacketSerializer;
 use RuntimeException;
 
 final class MessageBrokerThread extends Thread {
+
+    /**
+     * Let know if we are running
+     *
+     * @var bool $running
+     */
+    private bool $running = true;
 
     /**
      * @param string              $address
@@ -55,6 +63,12 @@ final class MessageBrokerThread extends Thread {
 
         $notifier = $this->sleeperHandlerEntry->createNotifier();
         foreach ($pubSub as $message) {
+            if (!$this->running) {
+                unset($pubSub, $message);
+
+                continue;
+            }
+
             if ($message->kind === 'message') {
                 $this->threadToMainBuffer[] = $message->payload;
                 $notifier->wakeupSleeper();
@@ -64,10 +78,18 @@ final class MessageBrokerThread extends Thread {
         echo 'Bye' . PHP_EOL;
     }
 
+    /**
+     *
+     */
     public function shutdown(): void {
-        // TODO: Shutdown
+        $this->running = false;
     }
 
+    /**
+     * @param PluginBase $plugin
+     *
+     * @return self
+     */
     public static function create(PluginBase $plugin): self {
         if (!$plugin->isEnabled()) {
             throw new RuntimeException('Plugin is not enabled');
