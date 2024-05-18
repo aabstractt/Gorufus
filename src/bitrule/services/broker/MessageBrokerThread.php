@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace bitrule\services\broker;
 
+use bitrule\services\Service;
 use pmmp\thread\ThreadSafeArray;
 use pocketmine\plugin\PluginBase;
-use pocketmine\scheduler\ThreadSafeResultAsyncTask;
 use pocketmine\Server;
-use pocketmine\snooze\SleeperHandler;
 use pocketmine\snooze\SleeperHandlerEntry;
-use pocketmine\thread\NonThreadSafeValue;
 use pocketmine\thread\Thread;
-use pocketmine\utils\Config;
 use Predis\Client;
+use pocketmine\network\mcpe\protocol\serializer\PacketSerializer;
 use RuntimeException;
 
 final class MessageBrokerThread extends Thread {
@@ -110,9 +108,20 @@ final class MessageBrokerThread extends Thread {
         $threadToMainBuffer = new ThreadSafeArray();
 
         $sleeperHandlerEntry = Server::getInstance()->getTickSleeper()->addNotifier(function () use($threadToMainBuffer): void {
-            while (($payload = $threadToMainBuffer->shift()) !== null) {
-                // TODO: Handle payload
-                echo $payload . PHP_EOL;
+            while (($buffer = $threadToMainBuffer->shift()) !== null) {
+                if (!is_string($buffer)) {
+                    throw new RuntimeException('Invalid buffer');
+                }
+
+                $packetSerializer = PacketSerializer::decoder($buffer, 0);
+
+                $packet = Service::getInstance()->getPacketByPid($pid = $packetSerializer->getUnsignedVarInt());
+                if ($packet === null) {
+                    throw new RuntimeException('Packet for PID ' . $pid . ' not found');
+                }
+
+                $packet->decode($packetSerializer);
+                $packet->onHandle();
             }
         });
 

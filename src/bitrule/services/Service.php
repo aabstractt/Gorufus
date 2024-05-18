@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace bitrule\services;
 
 use bitrule\gorufus\object\query\PlayerState;
+use bitrule\services\broker\AbstractPacket;
 use bitrule\services\broker\MessageBrokerThread;
+use bitrule\services\broker\preset\ExamplePacket;
 use Exception;
 use InvalidArgumentException;
 use libasynCurl\Curl;
+use pmmp\thread\Thread;
 use pocketmine\plugin\PluginBase;
 use pocketmine\Server;
 use pocketmine\utils\SingletonTrait;
@@ -51,6 +54,10 @@ final class Service {
      * @var MessageBrokerThread|null
      */
     private ?MessageBrokerThread $messageBrokerThread = null;
+    /**
+     * @var array<int, AbstractPacket>
+     */
+    private array $packetsPool = [];
 
     private array $defaultHeaders = [
     	'Content-Type: application/json'
@@ -80,13 +87,9 @@ final class Service {
 
         try {
             Curl::register($plugin);
+        } catch (InvalidArgumentException $e) {
+            $plugin->getLogger()->warning('libasynCurl is already loaded!');
         } catch (Exception $e) {
-            if ($e instanceof InvalidArgumentException) {
-                $plugin->getLogger()->warning('libasynCurl is already loaded!');
-
-                return;
-            }
-
             $plugin->getLogger()->logException($e);
         }
 
@@ -100,6 +103,7 @@ final class Service {
         $this->defaultHeaders[] = 'X-API-KEY: ' . $apiKey;
 
         $this->messageBrokerThread = MessageBrokerThread::create($plugin);
+        $this->messageBrokerThread->start(Thread::INHERIT_CONSTANTS);
     }
 
     /**
@@ -128,6 +132,26 @@ final class Service {
         if ($key === false) return;
 
         unset($this->failedRequests[$key]);
+    }
+
+    /**
+     * @param AbstractPacket $packet
+     */
+    public function registerPacket(AbstractPacket $packet): void {
+        if (isset($this->packetsPool[$packet->pid()])) {
+            throw new InvalidArgumentException('Packet with PID ' . $packet->pid() . ' already exists');
+        }
+
+        $this->packetsPool[$packet->pid()] = clone $packet;
+    }
+
+    /**
+     * @param int $pid
+     *
+     * @return AbstractPacket|null
+     */
+    public function getPacketByPid(int $pid): ?AbstractPacket {
+        return (clone $this->packetsPool[$pid]) ?? null;
     }
 
     /**
