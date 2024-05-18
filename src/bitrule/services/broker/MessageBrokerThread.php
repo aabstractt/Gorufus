@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace bitrule\services\broker;
+
+use pmmp\thread\ThreadSafeArray;
+use pocketmine\plugin\PluginBase;
+use pocketmine\scheduler\ThreadSafeResultAsyncTask;
+use pocketmine\Server;
+use pocketmine\snooze\SleeperHandler;
+use pocketmine\snooze\SleeperHandlerEntry;
+use pocketmine\thread\NonThreadSafeValue;
+use pocketmine\thread\Thread;
+use pocketmine\utils\Config;
+use Predis\Client;
+use RuntimeException;
+
+final class MessageBrokerThread extends Thread {
+
+    /**
+     * @param string              $address
+     * @param string              $password
+     * @param string              $channel
+     * @param string              $autoloaderPath
+     * @param ThreadSafeArray     $threadToMainBuffer
+     * @param SleeperHandlerEntry $sleeperHandlerEntry
+     */
+    public function __construct (
+        private readonly string          $address,
+        private readonly string          $password,
+        private readonly string          $channel,
+        private readonly string          $autoloaderPath,
+        private readonly SleeperHandlerEntry  $sleeperHandlerEntry,
+        private ThreadSafeArray $threadToMainBuffer
+    ) {}
+
+    /**
+     * Runs code on the thread.
+     */
+    protected function onRun(): void {
+        require $this->autoloaderPath;
+
+        $addressSplit = explode(':', $this->address);
+
+        $redis = new Client([
+            'scheme' => 'tcp',
+            'host' => $addressSplit[0],
+            'port' => $addressSplit[1] ?? 6379,
+            'password' => $this->password,
+            'read_write_timeout' => -1
+        ]);
+
+        $notifier = $this->sleeperHandlerEntry->createNotifier();
+
+        $pubSub = $redis->pubSubLoop();
+        if ($pubSub === null) {
+            throw new RuntimeException('Failed to create PubSubLoop');
+        }
+
+        $pubSub->subscribe($this->channel);
+
+        while ($pubSub->valid()) {
+            $message = $pubSub->current();
+            if (!is_array($message)) {
+                throw new RuntimeException('Invalid message received');
+            }
+
+            // TODO: Maybe this not is working as expected
+
+            if ($message['kind'] === 'message') {
+                $this->threadToMainBuffer[] = $message['payload'];
+                $notifier->wakeupSleeper();
+            }
+
+            $pubSub->next();
+        }
+    }
+
+    public function shutdown(): void {
+        // TODO: Shutdown
+    }
+
+    public static function create(PluginBase $plugin): self {
+        if (!$plugin->isEnabled()) {
+            throw new RuntimeException('Plugin is not enabled');
+        }
+
+        $config = $plugin->getConfig();
+        $address = $config->get('redis.address');
+        if (!is_string($address)) {
+            throw new RuntimeException('Invalid address');
+        }
+
+        $password = $config->get('redis.password');
+        if (!is_string($password)) {
+            throw new RuntimeException('Invalid password');
+        }
+
+        $channel = $config->get('redis.channel');
+        if (!is_string($channel)) {
+            throw new RuntimeException('Invalid channel');
+        }
+
+        $bootstrap = 'phar://' . Server::getInstance()->getPluginPath() . $plugin->getName() . '.phar/vendor/autoload.php';
+        if (!is_file($bootstrap)) {
+            throw new RuntimeException('Could not find autoload.php in plugin phar, directory: ' . $bootstrap);
+        }
+
+        $threadToMainBuffer = new ThreadSafeArray();
+
+        $sleeperHandlerEntry = Server::getInstance()->getTickSleeper()->addNotifier(function () use($threadToMainBuffer): void {
+            while (($payload = $threadToMainBuffer->shift()) !== null) {
+                // TODO: Handle payload
+                echo $payload . PHP_EOL;
+            }
+        });
+
+        return new self(
+            $address,
+            $password,
+            $channel,
+            $bootstrap,
+            $sleeperHandlerEntry,
+            $threadToMainBuffer
+        );
+    }
+}

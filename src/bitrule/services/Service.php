@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bitrule\services;
 
 use bitrule\gorufus\object\query\PlayerState;
+use bitrule\services\broker\MessageBrokerThread;
 use Exception;
 use InvalidArgumentException;
 use libasynCurl\Curl;
@@ -43,6 +44,13 @@ final class Service {
 
     /** @var string[] */
     private array $failedRequests = [];
+    /**
+     * The message broker thread
+     * for handling Redis pub/sub
+     *
+     * @var MessageBrokerThread|null
+     */
+    private ?MessageBrokerThread $messageBrokerThread = null;
 
     private array $defaultHeaders = [
     	'Content-Type: application/json'
@@ -90,6 +98,8 @@ final class Service {
         }
 
         $this->defaultHeaders[] = 'X-API-KEY: ' . $apiKey;
+
+        $this->messageBrokerThread = MessageBrokerThread::create($plugin);
     }
 
     /**
