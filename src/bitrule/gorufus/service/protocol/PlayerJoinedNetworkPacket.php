@@ -12,9 +12,7 @@ use RuntimeException;
 
 final class PlayerJoinedNetworkPacket extends AbstractPacket {
 
-    /**
-     * @var string|null $displayName
-     */
+    /** @var string|null $displayName */
     private ?string $displayName = null;
     /**
      * The server ID of the player currently connected to

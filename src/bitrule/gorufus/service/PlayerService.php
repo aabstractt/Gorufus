@@ -25,24 +25,10 @@ final class PlayerService {
         reset as private;
     }
 
-    /**
-     * Let know if the service is running
-     * This is updated when we receive the Pong response every 5 seconds!
-     *
-     * @var bool $running
-     */
-    private bool $running = false;
     /** @var array<string, PlayerInfo> */
     private array $playerInfo = [];
     /** @var array<string, Player> */
     private array $playersObject = [];
-
-    /**
-     * @return bool
-     */
-    public function isRunning(): bool {
-        return $this->running;
-    }
 
     /**
      * @param PlayerInfo $playerInfo
@@ -72,34 +58,6 @@ final class PlayerService {
      */
     public function cacheObject(Player $player): void {
         $this->playersObject[$player->getXuid()] = $player;
-    }
-
-    /**
-     * Sent a ping request to the service
-     * If we receive any exception, we will consider the service as not running
-     * If we receive a pong response, we will consider the service as running
-     */
-    public function ping(): void {
-        Curl::getRequest(
-            Service::URL . '/ping',
-            10,
-            Service::defaultHeaders(),
-            function (?InternetRequestResult $result): void {
-                $oldRunning = $this->running;
-
-                $this->running = $result !== null && $result->getCode() === Service::CODE_OK;
-
-                if ($oldRunning && !$this->running) {
-                    Gorufus::getInstance()->getLogger()->warning('Our Service is now shutdown!');
-
-                    return;
-                }
-
-                if (!$oldRunning && $this->running) {
-                    Gorufus::getInstance()->getLogger()->info('Our Service is now running!');
-                }
-            }
-        );
     }
 
     /**

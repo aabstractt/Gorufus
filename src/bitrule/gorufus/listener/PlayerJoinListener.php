@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace bitrule\gorufus\listener;
 
 use bitrule\gorufus\service\PlayerService;
+use bitrule\services\Service;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerJoinEvent;
 use RuntimeException;
@@ -22,17 +23,16 @@ final class PlayerJoinListener implements Listener {
             throw new RuntimeException('Player is not online');
         }
 
-        $playerService = PlayerService::getInstance();
-        if (!$playerService->isRunning()) {
+        if (!Service::getInstance()->isRunning()) {
             throw new RuntimeException('PlayerService is not running');
         }
 
-        $playerInfo = $playerService->getPlayerInfo($player->getXuid());
+        $playerInfo = PlayerService::getInstance()->getPlayerInfo($player->getXuid());
         if ($playerInfo === null) {
             throw new RuntimeException('PlayerInfo is null');
         }
 
-        $playerService->postJoined($playerInfo->getXuid());
-        $playerService->cacheObject($player);
+        PlayerService::getInstance()->postJoined($playerInfo->getXuid());
+        PlayerService::getInstance()->cacheObject($player);
     }
 }

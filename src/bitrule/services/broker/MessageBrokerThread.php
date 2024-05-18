@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace bitrule\services\broker;
 
 use bitrule\services\Service;
-use libasynCurl\Curl;
 use pmmp\thread\ThreadSafeArray;
+use pocketmine\network\mcpe\protocol\serializer\PacketSerializer;
 use pocketmine\plugin\PluginBase;
 use pocketmine\Server;
 use pocketmine\snooze\SleeperHandlerEntry;
 use pocketmine\thread\Thread;
 use Predis\Client;
-use pocketmine\network\mcpe\protocol\serializer\PacketSerializer;
 use RuntimeException;
+use function count;
+use function explode;
+use function is_file;
+use function is_string;
 
 final class MessageBrokerThread extends Thread {
 
@@ -78,9 +81,6 @@ final class MessageBrokerThread extends Thread {
         echo 'Bye' . PHP_EOL;
     }
 
-    /**
-     *
-     */
     public function shutdown(): void {
         $this->running = false;
     }
@@ -159,10 +159,10 @@ final class MessageBrokerThread extends Thread {
         }
 
         $authData = [
-            'scheme' => 'tcp',
-            'host' => $addressSplit[0],
-            'port' => $addressSplit[1] ?? 6379,
-            'read_write_timeout' => -1
+        	'scheme' => 'tcp',
+        	'host' => $addressSplit[0],
+        	'port' => $addressSplit[1] ?? 6379,
+        	'read_write_timeout' => -1
         ];
         if ($password !== '') $authData['password'] = $password;
 

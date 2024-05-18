@@ -6,7 +6,6 @@ namespace bitrule\services\broker\preset;
 
 use bitrule\services\broker\AbstractPacket;
 use pocketmine\network\mcpe\protocol\serializer\PacketSerializer;
-use RuntimeException;
 
 final class ExamplePacket extends AbstractPacket {
 

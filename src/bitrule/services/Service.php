@@ -13,8 +13,13 @@ use InvalidArgumentException;
 use libasynCurl\Curl;
 use pmmp\thread\Thread;
 use pocketmine\plugin\PluginBase;
+use pocketmine\scheduler\ClosureTask;
 use pocketmine\Server;
+use pocketmine\utils\InternetRequestResult;
 use pocketmine\utils\SingletonTrait;
+use pocketmine\utils\TextFormat;
+use function array_search;
+use function in_array;
 use function is_file;
 use function is_string;
 use function strtolower;
@@ -50,6 +55,13 @@ final class Service {
      */
     private bool $loaded = false;
     /**
+     * Let know if the service is running
+     * This is updated when we receive the Pong response every 5 seconds!
+     *
+     * @var bool $running
+     */
+    private bool $running = false;
+    /**
      * The server id is used to identify the server
      * this created using address and port
      *
@@ -66,9 +78,7 @@ final class Service {
      * @var MessageBrokerThread|null
      */
     private ?MessageBrokerThread $messageBrokerThread = null;
-    /**
-     * @var array<int, AbstractPacket>
-     */
+    /** @var array<int, AbstractPacket> */
     private array $packetsPool = [];
 
     private array $defaultHeaders = [
@@ -120,6 +130,36 @@ final class Service {
         $this->messageBrokerThread->start(Thread::INHERIT_CONSTANTS);
 
         $this->serverId = Server::getInstance()->getIp() . ':' . Server::getInstance()->getPort();
+
+        $plugin->getScheduler()->scheduleDelayedRepeatingTask(
+            new ClosureTask(fn() => $this->ping($plugin)),
+            20,
+            20 * 5
+        );
+    }
+
+    /**
+     * Sent a ping request to the service
+     * If we receive any exception, we will consider the service as not running
+     * If we receive a pong response, we will consider the service as running
+     */
+    private function ping(PluginBase $plugin): void {
+        Curl::getRequest(
+            Service::URL . '/ping',
+            10,
+            Service::defaultHeaders(),
+            function (?InternetRequestResult $result) use ($plugin): void {
+                $oldRunning = $this->running;
+
+                $this->running = $result !== null && $result->getCode() === Service::CODE_OK;
+
+                if ($oldRunning && !$this->running) {
+                    $plugin->getLogger()->warning('Our Service is now shutdown!');
+                } elseif (!$oldRunning && $this->running) {
+                    $plugin->getLogger()->info(TextFormat::GREEN . 'Our services is now back online!');
+                }
+            }
+        );
     }
 
     public function shutdown(): void {
@@ -128,6 +168,13 @@ final class Service {
         $this->loaded = false;
 
         $this->messageBrokerThread?->shutdown();
+    }
+
+    /**
+     * @return bool
+     */
+    public function isRunning(): bool {
+        return $this->running;
     }
 
     /**

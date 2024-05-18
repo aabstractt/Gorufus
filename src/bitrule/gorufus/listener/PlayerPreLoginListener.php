@@ -34,7 +34,7 @@ final class PlayerPreLoginListener implements Listener {
             return;
         }
 
-        if (!PlayerService::getInstance()->isRunning()) {
+        if (!Service::getInstance()->isRunning()) {
             $ev->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_PLUGIN, TextFormat::RED . 'Our API Service is not running. Please try again later.');
 
             return;
