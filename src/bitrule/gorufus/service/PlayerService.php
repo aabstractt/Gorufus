@@ -84,23 +84,13 @@ final class PlayerService {
 
                         Gorufus::getInstance()->getLogger()->error('Failed to parse player: ' . $ignored->getMessage());
                     }
-
-                    return;
-                }
-
-                if (!isset($body['message'])) {
+                } elseif (!isset($body['message'])) {
                     $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No valid body message'));
-
-                    return;
-                }
-
-                if ($code === Service::CODE_NOT_FOUND) {
+                } elseif ($code === Service::CODE_NOT_FOUND) {
                     $onFail(EmptyResponse::create(Service::CODE_NOT_FOUND, Service::PLAYER_NOT_FOUND_RESPONSE));
-
-                    return;
+                } else {
+                    $onFail(EmptyResponse::create($code, $body['message']));
                 }
-
-                $onFail(EmptyResponse::create($code, $body['message']));
             }
         );
     }
@@ -154,23 +144,13 @@ final class PlayerService {
                         $initialTimestamp,
                         microtime(true)
                     ));
-
-                    return;
-                }
-
-                if (!isset($body['message'])) {
+                } elseif (!isset($body['message'])) {
                     $onFail(EmptyResponse::create(Service::CODE_INTERNAL_SERVER_ERROR, 'No body after post'));
-
-                    return;
-                }
-
-                if ($code === Service::CODE_NOT_FOUND) {
+                } elseif ($code === Service::CODE_NOT_FOUND) {
                     $onFail(EmptyResponse::create(Service::CODE_NOT_FOUND, 'Route not found'));
-
-                    return;
+                } else {
+                    $onFail(EmptyResponse::create($code, $body['message']));
                 }
-
-                $onFail(EmptyResponse::create($code, $body['message']));
             }
         );
     }

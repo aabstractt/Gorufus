@@ -9,6 +9,8 @@ use pocketmine\network\mcpe\protocol\serializer\PacketSerializer;
 use pocketmine\Server;
 use pocketmine\utils\TextFormat;
 use RuntimeException;
+use function is_string;
+use function str_replace;
 
 final class PlayerJoinedNetworkPacket extends AbstractPacket {
 
@@ -53,6 +55,11 @@ final class PlayerJoinedNetworkPacket extends AbstractPacket {
             throw new RuntimeException('Display name is null');
         }
 
-        Server::getInstance()->broadcastMessage(TextFormat::colorize('&b[S]&r&7 ' . $this->displayName . '&7 joined &f' . $this->serverId . ($this->lastServerId !== null ? '&7 from &f' . $this->lastServerId : '')));
+        $displayName = str_replace('&', '§', $this->displayName);
+        if (!is_string($displayName)) {
+            throw new RuntimeException('Display name is not a string');
+        }
+
+        Server::getInstance()->broadcastMessage(TextFormat::colorize('&b[S]&r&7 ' . $displayName . '&r&7 joined &f' . $this->serverId . ($this->lastServerId !== null ? '&7 from &f' . $this->lastServerId : '')));
     }
 }

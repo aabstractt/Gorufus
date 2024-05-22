@@ -8,6 +8,8 @@ use bitrule\gorufus\listener\PlayerJoinListener;
 use bitrule\gorufus\listener\PlayerPreLoginListener;
 use bitrule\gorufus\listener\PlayerQuitListener;
 use bitrule\gorufus\service\protocol\PlayerJoinedNetworkPacket;
+use bitrule\hyrium\parties\adapter\HyriumPartyAdapter;
+use bitrule\parties\PartiesPlugin;
 use bitrule\services\Service;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\SingletonTrait;
@@ -28,5 +30,8 @@ final class Gorufus extends PluginBase {
         $this->getServer()->getPluginManager()->registerEvents(new PlayerPreLoginListener(), $this);
         $this->getServer()->getPluginManager()->registerEvents(new PlayerJoinListener(), $this);
         $this->getServer()->getPluginManager()->registerEvents(new PlayerQuitListener(), $this);
+
+        // Register the HyriumPartyAdapter
+        PartiesPlugin::getInstance()->setPartyAdapter(HyriumPartyAdapter::create($this));
     }
 }

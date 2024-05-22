@@ -4,4 +4,6 @@ author: bitrule
 version: "1.0"
 api: 5.0.0
 main: bitrule\gorufus\Gorufus
+loadbefore:
+- PartiesPlugin
 ...
