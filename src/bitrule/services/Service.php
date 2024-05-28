@@ -32,7 +32,7 @@ final class Service {
     }
 
     // API URL
-    public const URL = 'http://play.hyrium.com:3000/api';
+    public const URL = 'http://play.hyrium.com:3000/apiv1';
 
     public const PLAYER_NOT_FOUND_RESPONSE = 'Player not found';
 
@@ -148,7 +148,7 @@ final class Service {
      */
     private function ping(PluginBase $plugin): void {
         Curl::getRequest(
-            Service::URL . '/ping',
+            Service::URL . '/ping/' . $this->getServerId(),
             10,
             Service::defaultHeaders(),
             function (?InternetRequestResult $result) use ($plugin): void {

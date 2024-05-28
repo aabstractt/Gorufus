@@ -6,6 +6,7 @@ namespace bitrule\gorufus\service;
 
 use bitrule\gorufus\Gorufus;
 use bitrule\gorufus\object\PlayerInfo;
+use bitrule\gorufus\object\query\PlayerState;
 use bitrule\services\response\EmptyResponse;
 use bitrule\services\response\PongResponse;
 use bitrule\services\Service;
@@ -49,16 +50,45 @@ final class PlayerService {
      */
     public function unload(string $xuid): void {
         unset($this->playerInfo[$xuid]);
+
+        Curl::deleteRequest(
+            Service::URL . '/player/' . $xuid . '/disconnect',
+            [],
+            10,
+            Service::defaultHeaders(),
+            function (?InternetRequestResult $result): void {
+                if ($result === null) {
+                    Gorufus::getInstance()->getLogger()->warning('Failed to post disconnect');
+
+                    return;
+                }
+
+                $body = json_decode($result->getBody(), true);
+                if (!is_array($body) || !isset($body['message'])) {
+                    Gorufus::getInstance()->getLogger()->warning('Failed to post disconnect: No body');
+
+                    return;
+                }
+
+                $code = $result->getCode();
+                if ($code !== Service::CODE_OK) {
+                    Gorufus::getInstance()->getLogger()->warning('Failed to post disconnect: ' . $body['message']);
+                } else {
+                    Gorufus::getInstance()->getLogger()->info('Successfully posted disconnect');
+                }
+            }
+        );
     }
 
     /**
-     * @param string                       $query
+     * @param string                       $xuid
+     * @param PlayerState                  $state
      * @param Closure(PlayerInfo): void    $onCompletion
      * @param Closure(EmptyResponse): void $onFail
      */
-    public function fetch(string $query, Closure $onCompletion, Closure $onFail): void {
+    public function lookup(string $xuid, PlayerState $state, Closure $onCompletion, Closure $onFail): void {
         Curl::getRequest(
-            Service::URL . '/player' . $query,
+            Service::URL . '/player/' . $xuid . '/lookup/xuid?state=' . $state->name,
             10,
             Service::defaultHeaders(),
             function (?InternetRequestResult $result) use ($onCompletion, $onFail): void {
@@ -119,7 +149,7 @@ final class PlayerService {
         ];
 
         Curl::postRequest(
-            Service::URL . '/player' . Service::createQueryByXuid($playerInfo->getXuid(), $playerInfo->getState()),
+            Service::URL . '/player/' . $playerInfo->getXuid() . '/save/' . $playerInfo->getState()->name,
             $args,
             10,
             Service::defaultHeaders(),
@@ -160,7 +190,7 @@ final class PlayerService {
      */
     public function postJoined(string $xuid): void {
         Curl::postRequest(
-            Service::URL . '/player/joined?xuid=' . $xuid . '&server_id=' . Service::getInstance()->getServerId(),
+            Service::URL . '/player/' . $xuid . '/join/' . Service::getInstance()->getServerId(),
             [],
             10,
             Service::defaultHeaders(),

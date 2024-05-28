@@ -31,7 +31,7 @@ final class PlayerJoinedNetworkPacket extends AbstractPacket {
     private ?string $lastServerId = null;
 
     public function __construct() {
-        parent::__construct(1);
+        parent::__construct(0);
     }
 
     /**

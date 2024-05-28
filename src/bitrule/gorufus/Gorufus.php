@@ -7,6 +7,7 @@ namespace bitrule\gorufus;
 use bitrule\gorufus\listener\PlayerJoinListener;
 use bitrule\gorufus\listener\PlayerPreLoginListener;
 use bitrule\gorufus\listener\PlayerQuitListener;
+use bitrule\gorufus\service\protocol\PlayerDisconnectedNetworkPacket;
 use bitrule\gorufus\service\protocol\PlayerJoinedNetworkPacket;
 use bitrule\hyrium\parties\adapter\HyriumPartyAdapter;
 use bitrule\parties\PartiesPlugin;
@@ -26,6 +27,7 @@ final class Gorufus extends PluginBase {
 
         Service::getInstance()->load($this);
         Service::getInstance()->registerPacket(new PlayerJoinedNetworkPacket());
+        Service::getInstance()->registerPacket(new PlayerDisconnectedNetworkPacket());
 
         $this->getServer()->getPluginManager()->registerEvents(new PlayerPreLoginListener(), $this);
         $this->getServer()->getPluginManager()->registerEvents(new PlayerJoinListener(), $this);

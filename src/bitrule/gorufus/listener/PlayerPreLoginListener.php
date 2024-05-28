@@ -53,8 +53,9 @@ final class PlayerPreLoginListener implements Listener {
             return;
         }
 
-        PlayerService::getInstance()->fetch(
-            Service::createQueryByXuid($xboxLivePlayerInfo->getXuid(), PlayerState::ONLINE),
+        PlayerService::getInstance()->lookup(
+            $xboxLivePlayerInfo->getXuid(),
+            PlayerState::ONLINE,
             fn (PlayerInfo $playerInfo) => PlayerService::getInstance()->cache($playerInfo),
             function(EmptyResponse $response) use ($extraData, $xboxLivePlayerInfo): void {
                 if ($response->getMessage() !== Service::PLAYER_NOT_FOUND_RESPONSE) {
