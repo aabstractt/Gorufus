@@ -53,7 +53,10 @@ final class PlayerService {
 
         Curl::deleteRequest(
             Service::URL . '/player/' . $xuid . '/disconnect',
-            [],
+            [
+                'xuid' => $xuid,
+                'timestamp' => Quark::now(),
+            ],
             10,
             Service::defaultHeaders(),
             function (?InternetRequestResult $result): void {
