@@ -55,7 +55,7 @@ final class PlayerService {
             Service::URL . '/player/' . $xuid . '/disconnect',
             [
                 'xuid' => $xuid,
-                'timestamp' => Quark::now(),
+                'timestamp' => Gorufus::now(),
             ],
             10,
             Service::defaultHeaders(),
