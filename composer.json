@@ -6,11 +6,11 @@
 
   "require": {
     "php": "^8.1",
-    "predis/predis": ">=v2.2.2",
     "abstract/command-framework": "^0.4",
     "bitrule/hyrium-parties": "dev-master",
     "nethergamesmc/libasyncurl": "dev-pm5",
-    "ext-pmmpthread": "*"
+    "ext-pmmpthread": "*",
+    "ext-redis": "*"
   },
 
   "require-dev": {

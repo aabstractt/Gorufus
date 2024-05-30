@@ -11,7 +11,7 @@ use pocketmine\plugin\PluginBase;
 use pocketmine\Server;
 use pocketmine\snooze\SleeperHandlerEntry;
 use pocketmine\thread\Thread;
-use Predis\Client;
+use Redis;
 use RuntimeException;
 use function count;
 use function explode;
@@ -50,33 +50,30 @@ final class MessageBrokerThread extends Thread {
     protected function onRun(): void {
         require $this->autoloaderPath;
 
-        $redis = new Client(self::wrapAuthData($this->address, $this->password));
-        $redis->connect();
+        $address = explode(':', $this->address);
 
-        if (!$redis->isConnected()) {
+        $redis = new Redis();
+        $redis->connect($address[0], ($address[1] ?? 6379), 0, null, 0, -1);
+
+        if ($this->password !== '') {
+            $redis->auth($this->password);
+        }
+
+        if (!$redis->ping() || !$redis->isConnected()) {
             throw new RuntimeException('Failed to connect to Redis');
         }
 
-        $pubSub = $redis->pubSubLoop();
-        if ($pubSub === null) {
-            throw new RuntimeException('Failed to create PubSubLoop');
-        }
-
-        $pubSub->subscribe($this->channel);
-
         $notifier = $this->sleeperHandlerEntry->createNotifier();
-        foreach ($pubSub as $message) {
+
+        $redis->subscribe([$this->channel], function($redis, $channel, $message) use ($notifier) {
             if (!$this->running) {
-                unset($pubSub, $message);
-
-                continue;
+                $redis->unsubscribe([$this->channel]);
+                return;
             }
 
-            if ($message->kind === 'message') {
-                $this->threadToMainBuffer[] = $message->payload;
-                $notifier->wakeupSleeper();
-            }
-        }
+            $this->threadToMainBuffer[] = $message;
+            $notifier->wakeupSleeper();
+        });
 
         echo 'Bye' . PHP_EOL;
     }
@@ -146,26 +143,4 @@ final class MessageBrokerThread extends Thread {
         );
     }
 
-    /**
-     * @param string $address
-     * @param string $password
-     *
-     * @return array
-     */
-    public static function wrapAuthData(string $address, string $password): array {
-        $addressSplit = explode(':', $address);
-        if (count($addressSplit) < 1) {
-            throw new RuntimeException('Invalid address');
-        }
-
-        $authData = [
-        	'scheme' => 'tcp',
-        	'host' => $addressSplit[0],
-        	'port' => $addressSplit[1] ?? 6379,
-        	'read_write_timeout' => -1
-        ];
-        if ($password !== '') $authData['password'] = $password;
-
-        return $authData;
-    }
 }
